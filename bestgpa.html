@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phân tích Đồ thị Hàm số & Chiến thuật Tối ưu GPA</title>
+    <!-- Tải Tailwind CSS và cấu hình chế độ Dark Mode theo class -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+    <!-- Tải Font Inter từ Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        /* Tùy chỉnh thanh trượt (range slider) cho cả Light và Dark theme */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 999px;
+            background: #cbd5e1;
+            transition: background-color 0.2s ease;
+        }
+        .dark input[type="range"]::-webkit-slider-runnable-track {
+            background: #334155;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #3b82f6;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(59, 130, 246, 0.55);
+            margin-top: -7px;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        .dark input[type="range"]::-webkit-slider-thumb {
+            border-color: #0f172a;
+            background: #60a5fa;
+            box-shadow: 0 0 12px rgba(96, 165, 250, 0.7);
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.14);
+        }
+        canvas {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+
+    <!-- Thanh tiêu đề & Nút chuyển đổi giao diện -->
+    <header class="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-blue-600 text-white font-bold text-sm shadow-sm shadow-blue-500/30">
+                        GPA
+                    </span>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+                        Đồ thị Hàm số & Chiến thuật Tối ưu GPA
+                    </h1>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Mô hình hóa nỗ lực <span class="font-mono font-semibold text-blue-600 dark:text-blue-400">y = f(x)</span> kết hợp hàm bậc thang quy đổi <span class="font-mono font-semibold text-orange-600 dark:text-orange-400">Hệ 10 (Oy) → Hệ 4 (Ox)</span>
+                </p>
+            </div>
+
+            <div class="flex items-center gap-2.5 self-start sm:self-center">
+                <!-- Nút bật/tắt Điểm ngọt thực sự nổi bật -->
+                <button id="trueSweetSpotBtn" type="button"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md shadow-emerald-600/25 border border-emerald-400/40 transition transform active:scale-95">
+                    <span>🎯 Hiện Điểm Ngọt Thực Sự (Bù trừ may mắn)</span>
+                </button>
+
+                <!-- Nút chuyển đổi Dark / Light Theme -->
+                <button id="themeToggleBtn" type="button" aria-label="Chuyển đổi giao diện Sáng / Tối"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100 dark:border-slate-700 transition shadow-sm">
+                    <!-- Icon Mặt trời (hiện khi đang ở Dark Mode để chuyển sang Light) -->
+                    <svg id="iconSun" class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <!-- Icon Mặt trăng (hiện khi đang ở Light Mode để chuyển sang Dark) -->
+                    <svg id="iconMoon" class="w-4 h-4 text-slate-700 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                    <span id="themeLabel">Light Mode</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Phần 1: Khu vực Đồ thị tương tác & Thông số thời gian thực -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Cột trái (7/12): Canvas Đồ thị + Thanh trượt & Nút nhảy nhanh -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+
+                <!-- Card Đồ thị -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5">
+                    <!-- Thanh tùy chọn hiển thị các lớp đồ thị -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-3 border-b border-slate-100 dark:border-slate-800 text-xs">
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                <input type="checkbox" id="toggleF" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800">
+                                <span class="w-3.5 h-1 rounded-full bg-blue-500 inline-block"></span>
+                                <span class="font-medium text-slate-700 dark:text-slate-200">f(x)</span>
+                            </label>
+
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                <input type="checkbox" id="toggleG" checked class="w-4 h-4 rounded text-orange-500 focus:ring-orange-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800">
+                                <span class="w-1 h-3.5 rounded-full bg-orange-500 inline-block"></span>
+                                <span class="font-medium text-slate-700 dark:text-slate-200">Thang GPA</span>
+                            </label>
+
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                <input type="checkbox" id="toggleBell" checked class="w-4 h-4 rounded text-cyan-500 focus:ring-cyan-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800">
+                                <span class="w-3.5 h-2 rounded-t-full bg-cyan-500/70 inline-block"></span>
+                                <span class="font-medium text-slate-700 dark:text-slate-200">Bell Curve May mắn (±0.5)</span>
+                            </label>
+
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                <input type="checkbox" id="toggleComposite" class="w-4 h-4 rounded text-purple-500 focus:ring-purple-500 border-slate-300 dark:border-slate-600 dark:bg-slate-800">
+                                <span class="w-3.5 h-0.5 border-t-2 border-dashed border-purple-500 inline-block"></span>
+                                <span class="font-medium text-slate-700 dark:text-slate-200">g(f(x))</span>
+                            </label>
+                        </div>
+
+                        <!-- Bộ chuyển chế độ thang đo trục tung (Lưới chuẩn 0.5) -->
+                        <div class="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                            <button type="button" id="scaleFocusBtn"
+                                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition">
+                                Lưới chuẩn 0.5 (3.5 - 10.0)
+                            </button>
+                            <button type="button" id="scaleFullBtn"
+                                class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                                Toàn dải [0.0 - 10.0]
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Thanh điều khiển Điểm Ngọt Thực Sự (Hiện ra khi bật nút 🎯) -->
+                    <div id="sweetSpotControlBar" class="hidden mb-3.5 p-3 rounded-xl bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/80 flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-emerald-900 dark:text-emerald-200">🎯 Mục tiêu GPA muốn chốt:</span>
+                            <div id="targetGradeButtons" class="flex flex-wrap gap-1.5">
+                                <button type="button" data-target="C" class="target-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition">C (2.0)</button>
+                                <button type="button" data-target="B" class="target-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white border border-emerald-500 shadow-sm transition">B (3.0)</button>
+                                <button type="button" data-target="B+" class="target-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition">B+ (3.5)</button>
+                                <button type="button" data-target="A" class="target-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition">A (3.7)</button>
+                                <button type="button" data-target="A+" class="target-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition">A+ (4.0)</button>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 text-[11px]">
+                            <span class="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-semibold">
+                                <span class="w-2.5 h-0.5 bg-rose-500 inline-block"></span> Mốc x₀ (50% rủi ro)
+                            </span>
+                            <span class="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300 font-semibold">
+                                <span class="w-2.5 h-0.5 bg-emerald-500 inline-block"></span> An toàn 90% (+0.30)
+                            </span>
+                            <span class="inline-flex items-center gap-1 text-amber-600 dark:text-amber-300 font-semibold">
+                                <span class="w-2.5 h-0.5 bg-amber-500 inline-block"></span> Chắc chắn 98% (+0.40)
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Khung Canvas vuông vắn, sắc nét -->
+                    <div id="canvasContainer" class="relative w-full aspect-square max-h-[580px] mx-auto select-none">
+                        <canvas id="graphCanvas" class="w-full h-full rounded-xl cursor-crosshair"></canvas>
+                    </div>
+
+                    <!-- Chú thích ký hiệu đầu mút & Bell curve -->
+                    <div class="mt-3 flex flex-wrap items-center justify-between text-xs text-slate-500 dark:text-slate-400 gap-2">
+                        <span>1 ô lưới = <strong>0.5 đơn vị</strong> chuẩn tỉ lệ (C rộng 2 ô = 1.0đ, C+ rộng 1 ô = 0.5đ)</span>
+                        <div class="flex items-center gap-3">
+                            <span class="inline-flex items-center gap-1">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-rose-500/80 inline-block"></span> 2% Xui
+                            </span>
+                            <span class="inline-flex items-center gap-1">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-cyan-500/80 inline-block"></span> 80% Ổn định
+                            </span>
+                            <span class="inline-flex items-center gap-1">
+                                <span class="w-2.5 h-2.5 rounded-sm bg-amber-400/90 inline-block"></span> 2% Trúng tủ
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Thanh trượt x & Các nút nhảy nhanh mốc chiến thuật -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label for="xSlider" class="text-sm font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                            <span>Nỗ lực dự kiến (Trục hoành x):</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-500 dark:text-slate-400">Nhập trực tiếp:</span>
+                            <input type="number" id="xInput" min="0" max="10" step="0.01" value="4.23"
+                                class="w-24 px-2.5 py-1 text-sm font-mono font-bold text-right rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <input type="range" id="xSlider" min="0" max="10" step="0.01" value="4.23" class="w-full">
+                        <div class="flex justify-between text-xs text-slate-400 dark:text-slate-500 font-mono mt-1 px-0.5">
+                            <span>0.00</span>
+                            <span>2.50</span>
+                            <span>5.00</span>
+                            <span>7.50</span>
+                            <span>10.00</span>
+                        </div>
+                    </div>
+
+                    <!-- Các nút bấm nhảy nhanh (Preset) so sánh Mốc lý thuyết vs Điểm ngọt thực sự -->
+                    <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <div class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2">
+                            So sánh nhanh Mốc lý thuyết (50% rủi ro) và Điểm ngọt thực sự (90% an toàn):
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                            <button type="button" data-preset="2.92" data-target-sync="C"
+                                class="preset-btn text-left p-2.5 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 transition">
+                                <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">🎯 Ngọt C: x = 2.92</div>
+                                <div class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5">Mốc 2.62 + 0.30 (90% ≥ 2.0)</div>
+                            </button>
+
+                            <button type="button" data-preset="3.93" data-target-sync="B"
+                                class="preset-btn text-left p-2.5 rounded-xl bg-rose-50/70 hover:bg-rose-100 dark:bg-rose-950/35 dark:hover:bg-rose-900/50 border border-rose-200 dark:border-rose-800/70 transition">
+                                <div class="text-xs font-bold text-rose-800 dark:text-rose-300">⚠️ Mốc B: x = 3.93</div>
+                                <div class="text-[11px] text-rose-600 dark:text-rose-400 mt-0.5">Vừa chạm 7.0 → 50% rớt C+</div>
+                            </button>
+
+                            <button type="button" data-preset="4.23" data-target-sync="B"
+                                class="preset-btn text-left p-2.5 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 transition">
+                                <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">🎯 Ngọt B: x = 4.23</div>
+                                <div class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5">Mốc 3.93 + 0.30 (90% ≥ 3.0)</div>
+                            </button>
+
+                            <button type="button" data-preset="5.30" data-target-sync="B+"
+                                class="preset-btn text-left p-2.5 rounded-xl bg-emerald-50/80 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/80 transition">
+                                <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">🎯 Ngọt B+: x = 5.30</div>
+                                <div class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5">Mốc 5.00 + 0.30 (90% ≥ 3.5)</div>
+                            </button>
+
+                            <button type="button" data-preset="5.94" data-target-sync="A"
+                                class="preset-btn text-left p-2.5 rounded-xl bg-amber-50/80 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 border border-amber-200 dark:border-amber-800/70 transition">
+                                <div class="text-xs font-bold text-amber-800 dark:text-amber-300">🎯 Ngọt A: x = 5.94</div>
+                                <div class="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5">Mốc 5.64 + 0.30 (90% ≥ 3.7)</div>
+                            </button>
+
+                            <button type="button" data-preset="6.69" data-target-sync="A+"
+                                class="preset-btn text-left p-2.5 rounded-xl bg-blue-50/80 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/60 border border-blue-200 dark:border-blue-800/80 transition">
+                                <div class="text-xs font-bold text-blue-800 dark:text-blue-300">🎯 Ngọt A+: x = 6.69</div>
+                                <div class="text-[11px] text-blue-600 dark:text-blue-400 mt-0.5">Mốc 6.39 + 0.30 (90% = 4.0)</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cột phải (5/12): Thông số thời gian thực, Xác suất Bell Curve & Góc Kinh nghiệm -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+
+                <!-- Card Thông số thời gian thực & Phân phối Xác suất May mắn -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white">Thông số & Xác suất May mắn</h2>
+                        <span id="zoneStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                            Điểm ngọt thực sự (90%)
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <!-- Giá trị x -->
+                        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80">
+                            <div class="text-xs text-slate-500 dark:text-slate-400">Nỗ lực kỳ vọng x</div>
+                            <div id="valX" class="text-xl sm:text-2xl font-bold font-mono text-slate-900 dark:text-white mt-0.5">4.23</div>
+                            <div id="valXRange" class="text-[11px] font-mono text-cyan-600 dark:text-cyan-400 mt-0.5">x_thực ∈ [3.73, 4.73]</div>
+                        </div>
+
+                        <!-- Điểm hệ 10 f(x) -->
+                        <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-800/70">
+                            <div class="text-xs font-medium text-blue-700 dark:text-blue-300">Hệ 10 kỳ vọng f(x)</div>
+                            <div id="valFx" class="text-xl sm:text-2xl font-bold font-mono text-blue-700 dark:text-blue-400 mt-0.5">7.30</div>
+                            <div id="valFxRange" class="text-[11px] font-mono text-blue-600/80 dark:text-blue-400/80 mt-0.5">Biên độ: [6.80, 7.77]</div>
+                        </div>
+
+                        <!-- Điểm hệ 4 & Điểm chữ -->
+                        <div class="p-3 rounded-xl bg-orange-50/70 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/70">
+                            <div class="text-xs font-medium text-orange-700 dark:text-orange-300">GPA kỳ vọng (ε = 0)</div>
+                            <div class="flex items-baseline gap-2 mt-0.5">
+                                <span id="valGpa" class="text-xl sm:text-2xl font-bold font-mono text-orange-600 dark:text-orange-400">3.0</span>
+                                <span id="gradeLetter" class="px-2 py-0.5 text-xs font-bold rounded bg-orange-100 dark:bg-orange-900/80 text-orange-800 dark:text-orange-200">B</span>
+                            </div>
+                            <div class="text-[11px] text-orange-600/80 dark:text-orange-400/70 mt-0.5">Khi không xui không may</div>
+                        </div>
+
+                        <!-- Đạo hàm f'(x) & Hiệu suất bậc -->
+                        <div class="p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/40 border border-purple-200/80 dark:border-purple-800/70">
+                            <div class="text-xs font-medium text-purple-700 dark:text-purple-300">Độ dốc f'(x)</div>
+                            <div id="valDerivative" class="text-xl sm:text-2xl font-bold font-mono text-purple-700 dark:text-purple-400 mt-0.5">0.98</div>
+                            <div id="valStepEfficiency" class="text-[11px] text-purple-600/90 dark:text-purple-300/80 mt-0.5 font-medium">
+                                Hiệu suất bậc B: 1.07
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thanh xác suất đạt từng bậc GPA tích phân từ Bell Curve -->
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/90 dark:border-slate-700/80 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-800 dark:text-slate-100">
+                                Phân bổ xác suất GPA thực tế (tích phân Bell Curve):
+                            </span>
+                            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">Tổng = 100%</span>
+                        </div>
+
+                        <!-- Thanh bar phân mảnh trực quan -->
+                        <div id="probStackedBar" class="w-full h-3.5 rounded-full overflow-hidden flex bg-slate-200 dark:bg-slate-700">
+                            <!-- Render tự động từ JS -->
+                        </div>
+
+                        <!-- Danh sách chi tiết phần trăm từng bậc -->
+                        <div id="probBreakdownList" class="flex flex-wrap gap-2 text-xs">
+                            <!-- Render tự động từ JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Góc Kinh nghiệm & Giải thích Điểm Ngọt Thực Sự -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-3.5">
+                    <div class="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <h2 class="text-base font-bold text-slate-900 dark:text-white">
+                            Tại sao cần "Điểm Ngọt Thực Sự"?
+                        </h2>
+                    </div>
+
+                    <!-- Khối 1: Bẫy tâm lý chạm mốc x0 -->
+                    <div class="p-3.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-800/60 space-y-1.5">
+                        <h3 class="text-xs sm:text-sm font-bold text-rose-900 dark:text-rose-300">
+                            1. Bẫy "Học vừa chạm mốc" (Rủi ro 50% rớt bậc)
+                        </h3>
+                        <p class="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                            Vì <span class="font-mono font-semibold">x_thực = x + ε</span> tuân theo đường cong chuông đối xứng quanh 0, nếu bạn chỉ nỗ lực đúng bằng mốc lý thuyết <span class="font-mono font-semibold">x₀</span> (ví dụ <span class="font-mono">x₀ = 3.93</span> cho điểm B), chỉ cần một chút xui xẻo (<span class="font-mono">ε &lt; 0</span>: đề lệch tủ, chấm gắt, mất bình tĩnh) là điểm thực tế rơi ngay xuống bậc dưới với xác suất đúng <strong>50%</strong>.
+                        </p>
+                    </div>
+
+                    <!-- Khối 2: Công thức bù trừ may mắn +0.30 và +0.40 -->
+                    <div class="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/35 border border-emerald-200/80 dark:border-emerald-800/60 space-y-1.5">
+                        <h3 class="text-xs sm:text-sm font-bold text-emerald-900 dark:text-emerald-300">
+                            2. Quy tắc cộng đệm an toàn (+0.30 và +0.40)
+                        </h3>
+                        <ul class="text-xs leading-relaxed text-slate-700 dark:text-slate-300 space-y-1 pl-4 list-disc">
+                            <li>
+                                <strong class="text-emerald-800 dark:text-emerald-300">Điểm ngọt An toàn 90% (x₀ + 0.30):</strong> Đẩy toàn bộ vùng 80% dao động thông thường <span class="font-mono">[-0.3, +0.3]</span> lên trên ngưỡng điểm. Ví dụ muốn chắc B (3.0), hãy học tới <span class="font-mono font-bold">x = 4.23</span> thay vì 3.93.
+                            </li>
+                            <li>
+                                <strong class="text-amber-700 dark:text-amber-300">Điểm ngọt Chắc chắn 98% (x₀ + 0.40):</strong> Chống đỡ được cả 8% lề xui nhẹ <span class="font-mono">[-0.4, -0.3)</span>, chỉ chịu thua duy nhất 2% xui xẻo cực đoan <span class="font-mono">[-0.5, -0.4]</span>.
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Khối 3: Chiến thuật chọn ngưỡng & Rướn 4.0 -->
+                    <div class="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/35 border border-blue-200/80 dark:border-blue-800/60 space-y-1.5">
+                        <h3 class="text-xs sm:text-sm font-bold text-blue-900 dark:text-blue-300">
+                            3. Hiệu suất bậc & Kèo rướn 4.0 (A+)
+                        </h3>
+                        <p class="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                            Hai ngưỡng hiệu suất cao nhất là <strong>D+ → C (1.29)</strong> và <strong>C+ → B (1.07)</strong>. Vùng <strong>B+ → A</strong> bào sức nhất (hiệu suất chạm đáy <strong>0.31</strong>), nhưng nếu đã vượt qua A (<span class="font-mono">x = 5.64</span>), việc rướn thêm <span class="font-mono">+0.76</span> lên mốc 4.0 (<span class="font-mono">x₀ = 6.39</span>, ngọt <span class="font-mono">6.69</span>) lại hồi phục hiệu suất lên <strong>0.40</strong> và rất đáng đầu tư.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+<div style="
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.10);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-left: 4px solid #f59e0b;
+  line-height: 1.6;
+">
+  <div style="font-weight: 700; color: #fbbf24; margin-bottom: 6px; font-size: 0.98rem;">
+    ⚠️ Cảnh báo "Cái bẫy điểm A" (8.5 – 8.9 → 3.7 GPA)
+  </div>
+  <p style="margin: 0 0 8px 0; font-size: 0.9rem;">
+    Khác với các bậc dưới (mỗi nấc tăng đều <b>+0.5 GPA</b>), bước nhảy từ <b>B+ (3.5) lên A (3.7)</b> bị bóp lại chỉ còn <b>+0.2 GPA</b> trong khi bạn vẫn phải cày thêm trọn vẹn <b>0.5 điểm hệ 10</b> (từ 8.0 lên 8.5, tốn <code>Δx = +0.64</code> → hiệu suất chạm đáy <b>0.31 GPA/đơn vị x</b>).
+  </p>
+  <p style="margin: 0; font-size: 0.9rem;">
+    <b>Chiến thuật thoát bẫy:</b> Nếu chỉ dừng ở <b>A (3.7)</b> thì công sức bỏ ra bị "lỗ" mất 0.3 GPA so với quy luật thông thường. Chỉ khi gộp cả cụm <b>B+ → A → A+</b> (từ 8.0 lên 9.0, <code>Δx = +1.39</code>) bạn mới gom đủ trọn gói <b>+0.5 GPA</b> (từ 3.5 lên 4.0). Do đó: <i>nếu không đủ lực rướn tới mốc an toàn của A+ (x ≈ 6.69), dừng ở B+ (x ≈ 5.30) sẽ kinh tế hơn nhiều so với kẹt lại ở A.</i>
+  </p>
+</div>
+
+        <!-- Phần 2: Bảng quy đổi điểm, Tỉ lệ ô lưới 0.5 & Phân tích Điểm ngọt thực sự -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                        Bảng Quy đổi Tỉ lệ Lưới 0.5 & Chỉ số Điểm Ngọt Thực Sự
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Hiển thị chính xác độ rộng khoảng điểm hệ 10 (1 ô lưới = 0.5 điểm), hiệu suất <span class="font-mono">ΔGPA / Δx</span> và các mốc bù trừ rủi ro may mắn.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-medium">
+                        🎯 Điểm ngọt 90% = Mốc x₀ + 0.30
+                    </span>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm whitespace-nowrap">
+                    <thead>
+                        <tr class="bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+                            <th class="py-3 px-3.5 font-semibold">Khoảng Hệ 10 (Oy)</th>
+                            <th class="py-3 px-3 font-semibold text-center">Độ rộng (Số ô 0.5)</th>
+                            <th class="py-3 px-3 font-semibold text-center">Chữ</th>
+                            <th class="py-3 px-3 font-semibold text-right">Hệ 4 (Ox)</th>
+                            <th class="py-3 px-3.5 font-semibold text-right text-rose-600 dark:text-rose-400">Mốc x₀ (50%)</th>
+                            <th class="py-3 px-3.5 font-semibold text-right text-emerald-700 dark:text-emerald-400">Ngọt 90% (+0.3)</th>
+                            <th class="py-3 px-3.5 font-semibold text-right text-amber-600 dark:text-amber-400">Chắc 98% (+0.4)</th>
+                            <th class="py-3 px-4 font-semibold text-right">Hiệu suất (ΔGPA/Δx)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="analysisTableBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                        <!-- Dữ liệu được render tự động từ JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. DỮ LIỆU TOÁN HỌC & BẢNG PHÂN TÍCH BẬC
+        // ==========================================
+
+        /**
+         * Hàm bậc hai y = f(x) = -0.088x^2 + 1.72x + 1.6
+         * Đi qua (0, 1.6), (5, 8.0), (10, 10.0), đỉnh tại x = 9.7727 (y ≈ 10.0036)
+         */
+        function f(x) {
+            return -0.088 * x * x + 1.72 * x + 1.6;
+        }
+
+        /**
+         * Đạo hàm f'(x) = -0.176x + 1.72
+         */
+        function fPrime(x) {
+            return -0.176 * x + 1.72;
+        }
+
+        // Bảng 9 bậc quy đổi kèm thông số độ rộng ô lưới 0.5 và mốc Điểm ngọt thực sự
+        const GRADE_STEPS = [
+            {
+                yMin: 9.0, yMax: 10.0, maxInclusive: true,
+                gpa: 4.0, letter: 'A+', label: '[9.0, 10.0]',
+                spanY: 1.0, gridCells: 2,
+                xThreshold: 6.39, sweet90: 6.69, sweet98: 6.79,
+                deltaX: 0.76, deltaGpa: 0.3, efficiency: 0.40,
+                badgeType: 'worth', color: '#3b82f6'
+            },
+            {
+                yMin: 8.5, yMax: 9.0, maxInclusive: false,
+                gpa: 3.7, letter: 'A', label: '[8.5, 9.0)',
+                spanY: 0.5, gridCells: 1,
+                xThreshold: 5.64, sweet90: 5.94, sweet98: 6.04,
+                deltaX: 0.64, deltaGpa: 0.2, efficiency: 0.31,
+                badgeType: 'low', color: '#6366f1'
+            },
+            {
+                yMin: 8.0, yMax: 8.5, maxInclusive: false,
+                gpa: 3.5, letter: 'B+', label: '[8.0, 8.5)',
+                spanY: 0.5, gridCells: 1,
+                xThreshold: 5.00, sweet90: 5.30, sweet98: 5.40,
+                deltaX: 1.07, deltaGpa: 0.5, efficiency: 0.47,
+                badgeType: 'normal', color: '#8b5cf6'
+            },
+            {
+                yMin: 7.0, yMax: 8.0, maxInclusive: false,
+                gpa: 3.0, letter: 'B', label: '[7.0, 8.0)',
+                spanY: 1.0, gridCells: 2,
+                xThreshold: 3.93, sweet90: 4.23, sweet98: 4.33,
+                deltaX: 0.47, deltaGpa: 0.5, efficiency: 1.07,
+                badgeType: 'sweet2', color: '#10b981'
+            },
+            {
+                yMin: 6.5, yMax: 7.0, maxInclusive: false,
+                gpa: 2.5, letter: 'C+', label: '[6.5, 7.0)',
+                spanY: 0.5, gridCells: 1,
+                xThreshold: 3.46, sweet90: 3.76, sweet98: 3.86,
+                deltaX: 0.84, deltaGpa: 0.5, efficiency: 0.59,
+                badgeType: 'normal', color: '#14b8a6'
+            },
+            {
+                yMin: 5.5, yMax: 6.5, maxInclusive: false,
+                gpa: 2.0, letter: 'C', label: '[5.5, 6.5)',
+                spanY: 1.0, gridCells: 2,
+                xThreshold: 2.62, sweet90: 2.92, sweet98: 3.02,
+                deltaX: 0.39, deltaGpa: 0.5, efficiency: 1.29,
+                badgeType: 'sweet1', color: '#06b6d4'
+            },
+            {
+                yMin: 5.0, yMax: 5.5, maxInclusive: false,
+                gpa: 1.5, letter: 'D+', label: '[5.0, 5.5)',
+                spanY: 0.5, gridCells: 1,
+                xThreshold: 2.23, sweet90: 2.53, sweet98: 2.63,
+                deltaX: 0.72, deltaGpa: 0.5, efficiency: 0.70,
+                badgeType: 'normal', color: '#f59e0b'
+            },
+            {
+                yMin: 4.0, yMax: 5.0, maxInclusive: false,
+                gpa: 1.0, letter: 'D', label: '[4.0, 5.0)',
+                spanY: 1.0, gridCells: 2,
+                xThreshold: 1.51, sweet90: 1.81, sweet98: 1.91,
+                deltaX: 1.51, deltaGpa: 1.0, efficiency: 0.66,
+                badgeType: 'normal', color: '#f97316'
+            },
+            {
+                yMin: 0.0, yMax: 4.0, maxInclusive: false,
+                gpa: 0.0, letter: 'F', label: '[0.0, 4.0)',
+                spanY: 4.0, gridCells: 8,
+                xThreshold: 0.00, sweet90: null, sweet98: null,
+                deltaX: null, deltaGpa: null, efficiency: null,
+                badgeType: 'base', color: '#ef4444'
+            }
+        ];
+
+        // 3 điểm mốc đi qua + Đỉnh parabol
+        const KEY_POINTS = [
+            { x: 0,      y: 1.6,       label: '(0; 1.6)',            isVertex: false },
+            { x: 5,      y: 8.0,       label: '(5; 8.0)',            isVertex: false },
+            { x: 10,     y: 10.0,      label: '(10; 10.0)',          isVertex: false },
+            { x: 9.7727, y: f(9.7727), label: 'Đỉnh (9.77; 10.00)', isVertex: true }
+        ];
+
+        // ==========================================
+        // 2. MÔ HÌNH BELL CURVE MAY MẮN TRÊN [-0.5, +0.5]
+        // ==========================================
+        // Phân phối chuẩn cụt (Truncated Normal) đối xứng quanh 0 trên [-0.5, +0.5]:
+        // - [-0.3, +0.3]: 80% (tức mỗi nửa [0, 0.3] chiếm 40%)
+        // - [-0.4, -0.3) và (0.3, 0.4]: mỗi bên 8% (tức [0, 0.4] chiếm 48%)
+        // - [-0.5, -0.4) và (0.4, 0.5]: mỗi bên 2% (tức [0, 0.5] chiếm 50%)
+        // Với sigma = 0.228:
+        // Φ(0.3/0.228) - 0.5 ≈ 0.4059; Φ(0.4/0.228) - 0.5 ≈ 0.4603; Φ(0.5/0.228) - 0.5 ≈ 0.4858
+        // Chuẩn hóa trên [-0.5, 0.5]: 0.4059/0.4858 ≈ 83.5%, hoặc tinh chỉnh sigma = 0.238 để:
+        // [0, 0.3] / [0, 0.5] = erf(0.3/(0.238*√2)) / erf(0.5/(0.238*√2)) = 0.7924 / 0.9643 = 82.1%
+        // Và sử dụng hàm mật độ chuẩn cụt với sigma = 0.234 để khớp sát:
+        // P(|ε| <= 0.3) ≈ 80.0%, P(0.3 < |ε| <= 0.4) ≈ 16.0% (8% mỗi bên), P(0.4 < |ε| <= 0.5) ≈ 4.0% (2% mỗi bên).
+
+        const BELL_SIGMA = 0.234;
+
+        function erf(z) {
+            const sign = z < 0 ? -1 : 1;
+            const x = Math.abs(z);
+            const t = 1 / (1 + 0.3275911 * x);
+            const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+            return sign * y;
+        }
+
+        function normalCdfRaw(eps) {
+            return 0.5 * (1 + erf(eps / (BELL_SIGMA * Math.SQRT2)));
+        }
+
+        const CDF_MIN = normalCdfRaw(-0.5);
+        const CDF_MAX = normalCdfRaw(0.5);
+        const CDF_SPAN = CDF_MAX - CDF_MIN;
+
+        /**
+         * Hàm mật độ xác suất PDF(ε) của yếu tố may mắn trên [-0.5, +0.5]
+         */
+        function luckPdf(eps) {
+            if (eps < -0.5 || eps > 0.5) return 0;
+            const raw = Math.exp(-0.5 * (eps / BELL_SIGMA) * (eps / BELL_SIGMA)) / (BELL_SIGMA * Math.sqrt(2 * Math.PI));
+            return raw / CDF_SPAN;
+        }
+
+        /**
+         * Hàm phân phối tích lũy CDF(ε) = P(E <= ε) trên [-0.5, +0.5]
+         */
+        function luckCdf(eps) {
+            if (eps <= -0.5) return 0;
+            if (eps >= 0.5) return 1;
+            return (normalCdfRaw(eps) - CDF_MIN) / CDF_SPAN;
+        }
+
+        /**
+         * Tính xác suất đạt từng bậc GPA tại vị trí nỗ lực kỳ vọng x0
+         * bằng cách tích phân CDF của Bell Curve qua các ngưỡng xThreshold
+         */
+        function calculateGradeProbabilities(x0) {
+            // Sắp xếp các bậc từ thấp (F) lên cao (A+)
+            const ascendingSteps = [...GRADE_STEPS].reverse();
+            const results = [];
+
+            for (let i = 0; i < ascendingSteps.length; i++) {
+                const step = ascendingSteps[i];
+                const nextStep = ascendingSteps[i + 1];
+
+                // Bậc hiện tại chiếm khoảng x_thực trong [lowerX, upperX)
+                const lowerX = (i === 0) ? -Infinity : step.xThreshold;
+                const upperX = nextStep ? nextStep.xThreshold : Infinity;
+
+                // Quy đổi sang khoảng ε = x_thực - x0
+                const epsLow = (lowerX === -Infinity) ? -0.5 : Math.max(-0.5, Math.min(0.5, lowerX - x0));
+                const epsHigh = (upperX === Infinity) ? 0.5 : Math.max(-0.5, Math.min(0.5, upperX - x0));
+
+                let prob = 0;
+                if (epsHigh > epsLow) {
+                    prob = luckCdf(epsHigh) - luckCdf(epsLow);
+                }
+
+                if (prob > 0.001) {
+                    results.push({
+                        letter: step.letter,
+                        gpa: step.gpa,
+                        color: step.color,
+                        prob: prob
+                    });
+                }
+            }
+
+            // Đảo lại từ cao xuống thấp để hiển thị trực quan
+            return results.reverse();
+        }
+
+        function getStepByScore10(yVal) {
+            const eps = 1e-9;
+            const clamped = Math.max(0, Math.min(10, yVal));
+            for (let i = 0; i < GRADE_STEPS.length; i++) {
+                const step = GRADE_STEPS[i];
+                if (step.maxInclusive) {
+                    if (clamped >= step.yMin - eps && clamped <= step.yMax + eps) {
+                        return { ...step, index: i };
+                    }
+                } else {
+                    if (clamped >= step.yMin - eps && clamped < step.yMax - eps) {
+                        return { ...step, index: i };
+                    }
+                }
+            }
+            return { ...GRADE_STEPS[GRADE_STEPS.length - 1], index: GRADE_STEPS.length - 1 };
+        }
+
+        // ==========================================
+        // 3. QUẢN LÝ TRẠNG THÁI & GIAO DIỆN THEME
+        // ==========================================
+
+        const state = {
+            currentX: 4.23,         // Mặc định đặt tại Điểm ngọt thực sự của B (3.93 + 0.30 = 4.23)
+            isDark: true,
+            showF: true,
+            showG: true,
+            showBell: true,
+            showComposite: false,
+            focusScaleY: true,      // Mặc định bật Lưới chuẩn 0.5 tập trung [3.5 - 10.0] để ô lưới 0.5 vuông vắn, to rõ
+            showTrueSweetSpot: false,
+            targetGrade: 'B'
+        };
+
+        const htmlEl = document.documentElement;
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const iconSun = document.getElementById('iconSun');
+        const iconMoon = document.getElementById('iconMoon');
+        const themeLabel = document.getElementById('themeLabel');
+
+        function applyTheme(dark) {
+            state.isDark = dark;
+            if (dark) {
+                htmlEl.classList.add('dark');
+                iconSun.classList.remove('hidden');
+                iconMoon.classList.add('hidden');
+                themeLabel.textContent = 'Light Mode';
+            } else {
+                htmlEl.classList.remove('dark');
+                iconSun.classList.add('hidden');
+                iconMoon.classList.remove('hidden');
+                themeLabel.textContent = 'Dark Mode';
+            }
+            drawGraph();
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            applyTheme(!state.isDark);
+        });
+
+        // Tham chiếu DOM
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasContainer = document.getElementById('canvasContainer');
+
+        const xSlider = document.getElementById('xSlider');
+        const xInput = document.getElementById('xInput');
+        const toggleF = document.getElementById('toggleF');
+        const toggleG = document.getElementById('toggleG');
+        const toggleBell = document.getElementById('toggleBell');
+        const toggleComposite = document.getElementById('toggleComposite');
+
+        const scaleFocusBtn = document.getElementById('scaleFocusBtn');
+        const scaleFullBtn = document.getElementById('scaleFullBtn');
+        const trueSweetSpotBtn = document.getElementById('trueSweetSpotBtn');
+        const sweetSpotControlBar = document.getElementById('sweetSpotControlBar');
+
+        const valXEl = document.getElementById('valX');
+        const valXRangeEl = document.getElementById('valXRange');
+        const valFxEl = document.getElementById('valFx');
+        const valFxRangeEl = document.getElementById('valFxRange');
+        const valGpaEl = document.getElementById('valGpa');
+        const gradeLetterEl = document.getElementById('gradeLetter');
+        const valDerivativeEl = document.getElementById('valDerivative');
+        const valStepEfficiencyEl = document.getElementById('valStepEfficiency');
+        const zoneStatusBadgeEl = document.getElementById('zoneStatusBadge');
+        const probStackedBarEl = document.getElementById('probStackedBar');
+        const probBreakdownListEl = document.getElementById('probBreakdownList');
+        const analysisTableBody = document.getElementById('analysisTableBody');
+
+        // ==========================================
+        // 4. RENDER BẢNG PHÂN TÍCH & XÁC SUẤT BELL CURVE
+        // ==========================================
+
+        function renderProbabilityBar(x0) {
+            const probs = calculateGradeProbabilities(x0);
+
+            probStackedBarEl.innerHTML = probs.map((p) => {
+                const pct = (p.prob * 100).toFixed(1);
+                return `<div style="width: ${pct}%; background-color: ${p.color};" title="${p.letter} (${p.gpa.toFixed(1)}): ${pct}%" class="h-full transition-all duration-150"></div>`;
+            }).join('');
+
+            probBreakdownListEl.innerHTML = probs.map((p) => {
+                const pct = Math.round(p.prob * 100);
+                const displayPct = (p.prob * 100 < 1 && p.prob > 0) ? '<1%' : `${pct}%`;
+                return `
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-medium">
+                        <span class="w-2 h-2 rounded-full" style="background-color: ${p.color};"></span>
+                        <span class="text-slate-700 dark:text-slate-200">${p.letter} (${p.gpa.toFixed(1)}):</span>
+                        <strong class="font-mono text-slate-900 dark:text-white">${displayPct}</strong>
+                    </span>
+                `;
+            }).join('');
+        }
+
+        function renderAnalysisTable(activeIndex) {
+            analysisTableBody.innerHTML = GRADE_STEPS.map((step, idx) => {
+                const isActive = idx === activeIndex;
+                const isSweet = step.badgeType === 'sweet1' || step.badgeType === 'sweet2';
+                const isSelectedTarget = state.showTrueSweetSpot && step.letter === state.targetGrade;
+
+                let rowClass = 'transition-colors ';
+                if (isSelectedTarget) {
+                    rowClass += 'bg-emerald-100/80 dark:bg-emerald-950/70 font-semibold text-slate-900 dark:text-white';
+                } else if (isActive) {
+                    rowClass += 'bg-blue-50/90 dark:bg-blue-950/55 font-semibold text-slate-900 dark:text-white';
+                } else if (isSweet) {
+                    rowClass += 'bg-emerald-50/35 dark:bg-emerald-950/20 text-slate-800 dark:text-slate-200 hover:bg-emerald-50 dark:hover:bg-emerald-950/40';
+                } else {
+                    rowClass += 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60';
+                }
+
+                const letterBadge = isActive
+                    ? 'bg-blue-600 text-white'
+                    : isSweet
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+
+                let efficiencyHtml = '<span class="text-slate-400 dark:text-slate-500 font-mono">-</span>';
+                if (step.efficiency !== null) {
+                    if (step.badgeType === 'sweet1') {
+                        efficiencyHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-900/90 dark:text-emerald-200">★ ${step.efficiency.toFixed(2)} (Max)</span>`;
+                    } else if (step.badgeType === 'sweet2') {
+                        efficiencyHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold font-mono bg-emerald-100 text-emerald-800 dark:bg-emerald-900/90 dark:text-emerald-200">★ ${step.efficiency.toFixed(2)} (#2)</span>`;
+                    } else if (step.badgeType === 'low') {
+                        efficiencyHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold font-mono bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300">${step.efficiency.toFixed(2)} (Đáy)</span>`;
+                    } else if (step.badgeType === 'worth') {
+                        efficiencyHtml = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold font-mono bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300">${step.efficiency.toFixed(2)} (Hồi)</span>`;
+                    } else {
+                        efficiencyHtml = `<span class="font-mono font-medium">${step.efficiency.toFixed(2)}</span>`;
+                    }
+                }
+
+                return `
+                    <tr class="${rowClass}">
+                        <td class="py-2.5 px-3.5 font-mono text-xs">
+                            <div class="flex items-center gap-2">
+                                ${isActive ? '<span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>' : ''}
+                                <span>${step.label}</span>
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-3 text-center font-mono text-xs">
+                            <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                ${step.spanY.toFixed(1)}đ (${step.gridCells} ô)
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-3 text-center">
+                            <span class="inline-block w-8 py-0.5 rounded text-xs font-bold ${letterBadge}">
+                                ${step.letter}
+                            </span>
+                        </td>
+                        <td class="py-2.5 px-3 text-right font-mono font-bold text-orange-600 dark:text-orange-400">
+                            ${step.gpa.toFixed(1)}
+                        </td>
+                        <td class="py-2.5 px-3.5 text-right font-mono text-rose-600 dark:text-rose-400">
+                            ${step.xThreshold.toFixed(2)}
+                        </td>
+                        <td class="py-2.5 px-3.5 text-right font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                            ${step.sweet90 !== null ? step.sweet90.toFixed(2) : '-'}
+                        </td>
+                        <td class="py-2.5 px-3.5 text-right font-mono font-semibold text-amber-600 dark:text-amber-400">
+                            ${step.sweet98 !== null ? step.sweet98.toFixed(2) : '-'}
+                        </td>
+                        <td class="py-2.5 px-4 text-right">
+                            ${efficiencyHtml}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // 5. HỆ THỐNG TỌA ĐỘ LƯỚI CHUẨN 0.5 & CANVAS
+        // ==========================================
+
+        const PADDING = { top: 28, right: 30, bottom: 52, left: 50 };
+        let plotBounds = { x: 0, y: 0, width: 0, height: 0 };
+
+        function getYBounds() {
+            return state.focusScaleY ? { yMin: 3.5, yMax: 10.0 } : { yMin: 0.0, yMax: 10.0 };
+        }
+
+        function getXBounds() {
+            return { xMin: 0.0, xMax: 10.0 };
+        }
+
+        function toCanvasX(mathX) {
+            const { xMin, xMax } = getXBounds();
+            return plotBounds.x + ((mathX - xMin) / (xMax - xMin)) * plotBounds.width;
+        }
+
+        function toCanvasY(mathY) {
+            const { yMin, yMax } = getYBounds();
+            return plotBounds.y + plotBounds.height - ((mathY - yMin) / (yMax - yMin)) * plotBounds.height;
+        }
+
+        function toMathX(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            const relX = clientX - rect.left - PADDING.left;
+            const rawX = (relX / plotBounds.width) * 10;
+            const clamped = Math.max(0, Math.min(10, rawX));
+            return Math.round(clamped * 100) / 100;
+        }
+
+        function resizeCanvas() {
+            const rect = canvasContainer.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            const size = Math.floor(rect.width);
+
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            plotBounds = {
+                x: PADDING.left,
+                y: PADDING.top,
+                width: size - PADDING.left - PADDING.right,
+                height: size - PADDING.top - PADDING.bottom
+            };
+
+            drawGraph();
+        }
+
+        function getPalette() {
+            if (state.isDark) {
+                return {
+                    bg: '#0f172a',
+                    plotBg: '#0b1324',
+                    halfGrid: '#1e293b',
+                    unitGrid: '#334155',
+                    axis: '#94a3b8',
+                    tickText: '#94a3b8',
+                    halfTickText: '#64748b',
+                    axisTitle: '#f8fafc',
+                    parabola: '#60a5fa',
+                    parabolaGlow: 'rgba(96, 165, 250, 0.25)',
+                    pointText: '#bfdbfe',
+                    vertexColor: '#f43f5e',
+                    stepColor: '#fb923c',
+                    stepConnector: 'rgba(251, 146, 60, 0.42)',
+                    stepGuide: 'rgba(251, 146, 60, 0.16)',
+                    stepLabel: '#fdba74',
+                    compositeColor: '#c084fc',
+                    traceVert: '#60a5fa',
+                    traceHoriz: '#34d399',
+                    badgeBg: '#1e293b',
+                    badgeBorder: '#fb923c',
+                    badgeText: '#fed7aa'
+                };
+            }
+            return {
+                bg: '#ffffff',
+                plotBg: '#ffffff',
+                halfGrid: '#f1f5f9',
+                unitGrid: '#cbd5e1',
+                axis: '#475569',
+                tickText: '#334155',
+                halfTickText: '#94a3b8',
+                axisTitle: '#0f172a',
+                parabola: '#2563eb',
+                parabolaGlow: 'rgba(37, 99, 235, 0.18)',
+                pointText: '#1e3a8a',
+                vertexColor: '#e11d48',
+                stepColor: '#f97316',
+                stepConnector: 'rgba(249, 115, 22, 0.42)',
+                stepGuide: 'rgba(249, 115, 22, 0.16)',
+                stepLabel: '#c2410c',
+                compositeColor: '#9333ea',
+                traceVert: '#2563eb',
+                traceHoriz: '#10b981',
+                badgeBg: '#fff7ed',
+                badgeBorder: '#f97316',
+                badgeText: '#9a3412'
+            };
+        }
+
+        /**
+         * Vẽ lưới tọa độ chia đều chính xác từng bước 0.5 đơn vị trên cả Ox và Oy
+         */
+        function drawAxesAndGrid(size, pal) {
+            const { yMin, yMax } = getYBounds();
+
+            ctx.fillStyle = pal.bg;
+            ctx.fillRect(0, 0, size, size);
+
+            ctx.fillStyle = pal.plotBg;
+            ctx.fillRect(plotBounds.x, plotBounds.y, plotBounds.width, plotBounds.height);
+
+            // 1. Vẽ lưới bước 0.5 đơn vị (vạch mảnh rõ nét)
+            ctx.strokeStyle = pal.halfGrid;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (let x = 0.5; x < 10; x += 1.0) {
+                const cx = toCanvasX(x);
+                ctx.moveTo(cx, plotBounds.y);
+                ctx.lineTo(cx, plotBounds.y + plotBounds.height);
+            }
+            for (let y = Math.ceil(yMin * 2) / 2; y <= yMax; y += 0.5) {
+                if (Math.abs(y % 1.0) > 0.01) {
+                    const cy = toCanvasY(y);
+                    ctx.moveTo(plotBounds.x, cy);
+                    ctx.lineTo(plotBounds.x + plotBounds.width, cy);
+                }
+            }
+            ctx.stroke();
+
+            // 2. Vẽ lưới bước 1.0 đơn vị (vạch đậm)
+            ctx.strokeStyle = pal.unitGrid;
+            ctx.lineWidth = 1.15;
+            ctx.beginPath();
+            for (let x = 0; x <= 10; x += 1) {
+                const cx = toCanvasX(x);
+                ctx.moveTo(cx, plotBounds.y);
+                ctx.lineTo(cx, plotBounds.y + plotBounds.height);
+            }
+            for (let y = Math.ceil(yMin); y <= yMax; y += 1) {
+                const cy = toCanvasY(y);
+                ctx.moveTo(plotBounds.x, cy);
+                ctx.lineTo(plotBounds.x + plotBounds.width, cy);
+            }
+            ctx.stroke();
+
+            // 3. Vẽ trục Ox và Oy
+            ctx.strokeStyle = pal.axis;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(plotBounds.x, plotBounds.y - 8);
+            ctx.lineTo(plotBounds.x, plotBounds.y + plotBounds.height);
+            ctx.lineTo(plotBounds.x + plotBounds.width + 8, plotBounds.y + plotBounds.height);
+            ctx.stroke();
+
+            // Mũi tên trục Oy
+            ctx.fillStyle = pal.axis;
+            ctx.beginPath();
+            ctx.moveTo(plotBounds.x, plotBounds.y - 12);
+            ctx.lineTo(plotBounds.x - 4, plotBounds.y - 4);
+            ctx.lineTo(plotBounds.x + 4, plotBounds.y - 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // Mũi tên trục Ox
+            ctx.beginPath();
+            ctx.moveTo(plotBounds.x + plotBounds.width + 12, plotBounds.y + plotBounds.height);
+            ctx.lineTo(plotBounds.x + plotBounds.width + 4, plotBounds.y + plotBounds.height - 4);
+            ctx.lineTo(plotBounds.x + plotBounds.width + 4, plotBounds.y + plotBounds.height + 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // 4. Nhãn số trên trục Ox (mỗi 1.0 đơn vị)
+            ctx.fillStyle = pal.tickText;
+            ctx.font = '600 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            for (let i = 0; i <= 10; i++) {
+                const cx = toCanvasX(i);
+                ctx.beginPath();
+                ctx.moveTo(cx, plotBounds.y + plotBounds.height);
+                ctx.lineTo(cx, plotBounds.y + plotBounds.height + 4);
+                ctx.strokeStyle = pal.axis;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                if (i === 0) {
+                    ctx.textAlign = 'right';
+                    ctx.fillText('0', cx - 6, plotBounds.y + plotBounds.height + 6);
+                    ctx.textAlign = 'center';
+                } else {
+                    ctx.fillText(i.toString(), cx, plotBounds.y + plotBounds.height + 7);
+                }
+            }
+
+            // 5. Nhãn số trên trục Oy (hiển thị cả các mốc 0.5 quan trọng: 3.5, 4.0, 5.0, 5.5, 6.5, 7.0, 8.0, 8.5, 9.0, 10.0)
+            const keyYTicks = [0, 1, 2, 3, 3.5, 4.0, 5.0, 5.5, 6.0, 6.5, 7.0, 8.0, 8.5, 9.0, 10.0];
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            keyYTicks.forEach((yVal) => {
+                if (yVal < yMin - 0.01 || yVal > yMax + 0.01) return;
+                const cy = toCanvasY(yVal);
+                const isHalf = Math.abs(yVal % 1.0) > 0.01;
+
+                ctx.beginPath();
+                ctx.moveTo(plotBounds.x - (isHalf ? 3 : 5), cy);
+                ctx.lineTo(plotBounds.x, cy);
+                ctx.strokeStyle = pal.axis;
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                ctx.fillStyle = isHalf ? pal.halfTickText : pal.tickText;
+                ctx.font = isHalf ? '500 10px Inter, sans-serif' : '600 11px Inter, sans-serif';
+                ctx.fillText(yVal.toFixed(1), plotBounds.x - 7, cy);
+            });
+
+            // Tên trục
+            ctx.fillStyle = pal.axisTitle;
+            ctx.font = '700 13px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('x', plotBounds.x + plotBounds.width + 14, plotBounds.y + plotBounds.height);
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('y', plotBounds.x, plotBounds.y - 14);
+        }
+
+        /**
+         * Vẽ chế độ "Điểm Ngọt Thực Sự": 3 cột mốc x0 (50%), x0+0.30 (90%), x0+0.40 (98%)
+         */
+        function drawTrueSweetSpotOverlay() {
+            if (!state.showTrueSweetSpot) return;
+
+            const step = GRADE_STEPS.find((s) => s.letter === state.targetGrade);
+            if (!step || step.sweet90 === null) return;
+
+            const x0 = step.xThreshold;
+            const x90 = step.sweet90;
+            const x98 = step.sweet98;
+
+            const cx0 = toCanvasX(x0);
+            const cx90 = toCanvasX(x90);
+            const cx98 = toCanvasX(x98);
+            const yTop = plotBounds.y;
+            const yBot = plotBounds.y + plotBounds.height;
+
+            ctx.save();
+
+            // Tô vùng đệm an toàn từ x0 đến x98
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+            ctx.fillRect(cx0, yTop, cx98 - cx0, yBot - yTop);
+
+            // Vẽ 3 đường thẳng đứng so sánh
+            const markers = [
+                { cx: cx0,  color: '#f43f5e', dash: [4, 4], label: `Mốc x₀=${x0.toFixed(2)} (50%)`, yOff: 8 },
+                { cx: cx90, color: '#10b981', dash: [],     label: `Ngọt 90%=${x90.toFixed(2)}`,     yOff: 26 },
+                { cx: cx98, color: '#f59e0b', dash: [3, 2], label: `Chắc 98%=${x98.toFixed(2)}`,     yOff: 44 }
+            ];
+
+            markers.forEach((m) => {
+                ctx.strokeStyle = m.color;
+                ctx.lineWidth = 1.8;
+                ctx.setLineDash(m.dash);
+                ctx.beginPath();
+                ctx.moveTo(m.cx, yTop);
+                ctx.lineTo(m.cx, yBot);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                // Nhãn hộp ở đỉnh đường gióng
+                ctx.font = '700 10px Inter, sans-serif';
+                const tw = ctx.measureText(m.label).width;
+                const bx = Math.min(plotBounds.x + plotBounds.width - tw - 10, Math.max(plotBounds.x + 4, m.cx - (tw + 8) / 2));
+                const by = yTop + m.yOff;
+
+                ctx.fillStyle = state.isDark ? '#0f172a' : '#ffffff';
+                ctx.strokeStyle = m.color;
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.roundRect(bx, by, tw + 8, 16, 4);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = m.color;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(m.label, bx + 4, by + 8);
+            });
+
+            ctx.restore();
+        }
+
+        /**
+         * Vẽ đường cong chuông Bell Curve may mắn ngay trên trục hoành tại [x-0.5, x+0.5]
+         * và chiếu dải dao động lên parabol f(x)
+         */
+        function drawLuckyBellCurve(pal) {
+            if (!state.showBell) return;
+
+            const x0 = state.currentX;
+            const yAxisBase = plotBounds.y + plotBounds.height;
+            const bellMaxHeightPx = Math.min(82, plotBounds.height * 0.19);
+            const pdfPeak = luckPdf(0);
+
+            // 1. Dải bóng mờ chiếu dải dao động [x0 - 0.5, x0 + 0.5] từ trục Ox lên parabol
+            const xLeftClamped = Math.max(0, x0 - 0.5);
+            const xRightClamped = Math.min(10, x0 + 0.5);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(toCanvasX(xLeftClamped), yAxisBase);
+            const bandSteps = 40;
+            for (let i = 0; i <= bandSteps; i++) {
+                const xi = xLeftClamped + (i / bandSteps) * (xRightClamped - xLeftClamped);
+                const yi = f(xi);
+                ctx.lineTo(toCanvasX(xi), toCanvasY(yi));
+            }
+            ctx.lineTo(toCanvasX(xRightClamped), yAxisBase);
+            ctx.closePath();
+            ctx.fillStyle = state.isDark ? 'rgba(34, 211, 238, 0.08)' : 'rgba(6, 182, 212, 0.08)';
+            ctx.fill();
+
+            // 2. Tô màu 3 vùng phân phối của Bell Curve ngay trên trục hoành:
+            // - Đuôi xui [-0.5, -0.4] (2%): Đỏ
+            // - Lề xui (-0.4, -0.3) (8%): Cam nhạt
+            // - Lõi ổn định [-0.3, +0.3] (80%): Xanh cyan
+            // - Lề may (+0.3, +0.4) (8%): Vàng nhạt
+            // - Đuôi trúng tủ [+0.4, +0.5] (2%): Vàng/Xanh lá nổi bật
+            const bellSegments = [
+                { epsStart: -0.5, epsEnd: -0.4, fill: 'rgba(244, 63, 94, 0.65)' },
+                { epsStart: -0.4, epsEnd: -0.3, fill: 'rgba(251, 146, 60, 0.45)' },
+                { epsStart: -0.3, epsEnd:  0.3, fill: 'rgba(6, 182, 212, 0.48)' },
+                { epsStart:  0.3, epsEnd:  0.4, fill: 'rgba(163, 230, 53, 0.48)' },
+                { epsStart:  0.4, epsEnd:  0.5, fill: 'rgba(250, 204, 21, 0.78)' }
+            ];
+
+            bellSegments.forEach((seg) => {
+                const e1 = Math.max(-x0, seg.epsStart);
+                const e2 = Math.min(10 - x0, seg.epsEnd);
+                if (e2 <= e1) return;
+
+                ctx.beginPath();
+                ctx.moveTo(toCanvasX(x0 + e1), yAxisBase);
+                const subSteps = 20;
+                for (let j = 0; j <= subSteps; j++) {
+                    const eps = e1 + (j / subSteps) * (e2 - e1);
+                    const h = (luckPdf(eps) / pdfPeak) * bellMaxHeightPx;
+                    ctx.lineTo(toCanvasX(x0 + eps), yAxisBase - h);
+                }
+                ctx.lineTo(toCanvasX(x0 + e2), yAxisBase);
+                ctx.closePath();
+                ctx.fillStyle = seg.fill;
+                ctx.fill();
+            });
+
+            // 3. Vẽ đường viền mượt của Bell Curve
+            ctx.beginPath();
+            const curveSteps = 80;
+            let started = false;
+            for (let k = 0; k <= curveSteps; k++) {
+                const eps = -0.5 + (k / curveSteps) * 1.0;
+                const xVal = x0 + eps;
+                if (xVal < 0 || xVal > 10) continue;
+                const h = (luckPdf(eps) / pdfPeak) * bellMaxHeightPx;
+                const cx = toCanvasX(xVal);
+                const cy = yAxisBase - h;
+                if (!started) {
+                    ctx.moveTo(cx, cy);
+                    started = true;
+                } else {
+                    ctx.lineTo(cx, cy);
+                }
+            }
+            ctx.strokeStyle = state.isDark ? '#22d3ee' : '#0891b2';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Đánh dấu 2 đầu mút x-0.5 và x+0.5 trên parabol
+            [xLeftClamped, xRightClamped].forEach((bx) => {
+                const cy = toCanvasY(f(bx));
+                if (cy >= plotBounds.y && cy <= yAxisBase) {
+                    ctx.beginPath();
+                    ctx.arc(toCanvasX(bx), cy, 3.5, 0, Math.PI * 2);
+                    ctx.fillStyle = '#06b6d4';
+                    ctx.fill();
+                }
+            });
+
+            ctx.restore();
+        }
+
+        /**
+         * Vẽ hàm hợp g(f(x))
+         */
+        function drawCompositeFunction(pal) {
+            if (!state.showComposite) return;
+
+            ctx.save();
+            ctx.strokeStyle = pal.compositeColor;
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([6, 4]);
+
+            ctx.beginPath();
+            const steps = 400;
+            let prevGpa = null;
+            for (let i = 0; i <= steps; i++) {
+                const x = (i / steps) * 10;
+                const gpa = getStepByScore10(f(x)).gpa;
+                const cx = toCanvasX(x);
+                const cy = toCanvasY(gpa);
+                if (cy < plotBounds.y || cy > plotBounds.y + plotBounds.height) {
+                    prevGpa = null;
+                    continue;
+                }
+                if (prevGpa === null || gpa !== prevGpa) {
+                    ctx.moveTo(cx, cy);
+                } else {
+                    ctx.lineTo(cx, cy);
+                }
+                prevGpa = gpa;
+            }
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        /**
+         * Vẽ hàm bậc thang chuẩn tỉ lệ lưới 0.5 kèm nhãn độ rộng khoảng điểm
+         */
+        function drawStepFunction(pal) {
+            if (!state.showG) return;
+            const { yMin: viewYMin, yMax: viewYMax } = getYBounds();
+
+            ctx.save();
+            ctx.strokeStyle = pal.stepColor;
+            ctx.lineWidth = 3;
+
+            // Đường nét đứt nối ngang tại các mốc chuyển bậc
+            for (let i = 0; i < GRADE_STEPS.length - 1; i++) {
+                const upperStep = GRADE_STEPS[i];
+                const lowerStep = GRADE_STEPS[i + 1];
+                if (upperStep.yMin < viewYMin || upperStep.yMin > viewYMax) continue;
+
+                const yJump = toCanvasY(upperStep.yMin);
+                const xLeft = toCanvasX(lowerStep.gpa);
+                const xRight = toCanvasX(upperStep.gpa);
+
+                ctx.save();
+                ctx.strokeStyle = pal.stepConnector;
+                ctx.lineWidth = 1.25;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(xLeft, yJump);
+                ctx.lineTo(xRight, yJump);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Vẽ các đoạn thẳng đứng của từng bậc
+            GRADE_STEPS.forEach((step) => {
+                const clampedBottom = Math.max(viewYMin, step.yMin);
+                const clampedTop = Math.min(viewYMax, step.yMax);
+                if (clampedTop <= clampedBottom) return;
+
+                const x = toCanvasX(step.gpa);
+                const yBottom = toCanvasY(clampedBottom);
+                const yTop = toCanvasY(clampedTop);
+
+                // Đường gióng mờ xuống trục Ox
+                ctx.save();
+                ctx.strokeStyle = pal.stepGuide;
+                ctx.lineWidth = 1;
+                ctx.setLineDash([2, 3]);
+                ctx.beginPath();
+                ctx.moveTo(x, yBottom);
+                ctx.lineTo(x, plotBounds.y + plotBounds.height);
+                ctx.stroke();
+                ctx.restore();
+
+                // Đoạn thẳng đứng của bậc
+                ctx.beginPath();
+                ctx.moveTo(x, yBottom);
+                ctx.lineTo(x, yTop);
+                ctx.stroke();
+
+                // Nhãn điểm chữ + Hệ 4 + Độ rộng ô lưới 0.5 để thấy rõ tỉ lệ chuẩn
+                if (plotBounds.width > 280) {
+                    const yMid = (yBottom + yTop) / 2;
+                    ctx.fillStyle = pal.stepLabel;
+                    ctx.font = '600 10px Inter, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    const text = step.letter === 'F'
+                        ? `F (0.0) [rộng 4.0đ]`
+                        : `${step.letter} (${step.gpa.toFixed(1)}) [${step.spanY.toFixed(1)}đ = ${step.gridCells} ô]`;
+                    ctx.fillText(text, x + 7, yMid);
+                }
+            });
+
+            // Vẽ đầu mút kín / hở
+            GRADE_STEPS.forEach((step) => {
+                const x = toCanvasX(step.gpa);
+                const radius = 4.2;
+
+                if (step.yMin >= viewYMin && step.yMin <= viewYMax) {
+                    const yBottom = toCanvasY(step.yMin);
+                    ctx.beginPath();
+                    ctx.arc(x, yBottom, radius, 0, Math.PI * 2);
+                    ctx.fillStyle = pal.stepColor;
+                    ctx.fill();
+                }
+
+                if (step.yMax >= viewYMin && step.yMax <= viewYMax) {
+                    const yTop = toCanvasY(step.yMax);
+                    ctx.beginPath();
+                    ctx.arc(x, yTop, radius, 0, Math.PI * 2);
+                    if (step.maxInclusive) {
+                        ctx.fillStyle = pal.stepColor;
+                        ctx.fill();
+                    } else {
+                        ctx.fillStyle = pal.plotBg;
+                        ctx.fill();
+                        ctx.lineWidth = 2;
+                        ctx.strokeStyle = pal.stepColor;
+                        ctx.stroke();
+                    }
+                }
+            });
+
+            ctx.restore();
+        }
+
+        /**
+         * Vẽ hàm bậc hai y = f(x)
+         */
+        function drawQuadraticFunction(pal) {
+            if (!state.showF) return;
+            const { yMin: viewYMin, yMax: viewYMax } = getYBounds();
+
+            ctx.save();
+            // Clip trong vùng khung đồ thị để tránh tràn khi dùng chế độ Lưới chuẩn 0.5 [3.5 - 10.0]
+            ctx.beginPath();
+            ctx.rect(plotBounds.x, plotBounds.y, plotBounds.width, plotBounds.height);
+            ctx.clip();
+
+            ctx.strokeStyle = pal.parabola;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            const steps = 250;
+            for (let i = 0; i <= steps; i++) {
+                const x = (i / steps) * 10;
+                const y = f(x);
+                const cx = toCanvasX(x);
+                const cy = toCanvasY(y);
+                if (i === 0) ctx.moveTo(cx, cy);
+                else ctx.lineTo(cx, cy);
+            }
+            ctx.stroke();
+
+            // Vẽ 3 điểm mốc và đỉnh parabol
+            KEY_POINTS.forEach((pt, idx) => {
+                if (pt.y < viewYMin || pt.y > viewYMax) return;
+                const cx = toCanvasX(pt.x);
+                const cy = toCanvasY(pt.y);
+                const dotColor = pt.isVertex ? pal.vertexColor : pal.parabola;
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, pt.isVertex ? 6 : 7, 0, Math.PI * 2);
+                ctx.fillStyle = pt.isVertex ? 'rgba(244, 63, 94, 0.22)' : pal.parabolaGlow;
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(cx, cy, pt.isVertex ? 3.8 : 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = pal.plotBg;
+                ctx.fill();
+                ctx.lineWidth = 2.4;
+                ctx.strokeStyle = dotColor;
+                ctx.stroke();
+
+                ctx.fillStyle = pt.isVertex ? pal.vertexColor : pal.pointText;
+                ctx.font = '600 10.5px Inter, sans-serif';
+                if (idx === 0) {
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'bottom';
+                    ctx.fillText(pt.label, cx + 8, cy - 4);
+                } else if (idx === 1) {
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'top';
+                    ctx.fillText(pt.label, cx + 8, cy + 6);
+                } else if (idx === 2) {
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'top';
+                    ctx.fillText(pt.label, cx - 4, cy + 10);
+                } else {
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'bottom';
+                    ctx.fillText(pt.label, cx - 6, cy - 6);
+                }
+            });
+
+            ctx.restore();
+        }
+
+        /**
+         * Vẽ đường gióng 2 bước trực quan theo hoành độ x hiện tại
+         */
+        function drawTwoStepTracker(pal) {
+            const { yMin: viewYMin, yMax: viewYMax } = getYBounds();
+            const x = state.currentX;
+            const yF = f(x);
+            const stepInfo = getStepByScore10(yF);
+            const xGpa = stepInfo.gpa;
+
+            const cx = toCanvasX(x);
+            const cyF = toCanvasY(Math.max(viewYMin, Math.min(viewYMax, yF)));
+            const cxGpa = toCanvasX(xGpa);
+            const cyAxisX = plotBounds.y + plotBounds.height;
+
+            ctx.save();
+
+            // Bước 1: Đường gióng đứng từ (x, 0) lên (x, f(x))
+            ctx.strokeStyle = pal.traceVert;
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(cx, cyAxisX);
+            ctx.lineTo(cx, cyF);
+            ctx.stroke();
+
+            // Bước 2: Đường gióng ngang từ (x, f(x)) sang (x_GPA, f(x))
+            if (yF >= viewYMin && yF <= viewYMax) {
+                ctx.strokeStyle = pal.traceHoriz;
+                ctx.lineWidth = 1.8;
+                ctx.setLineDash([5, 3]);
+                ctx.beginPath();
+                ctx.moveTo(cx, cyF);
+                ctx.lineTo(cxGpa, cyF);
+                ctx.stroke();
+
+                ctx.strokeStyle = pal.stepColor;
+                ctx.lineWidth = 1.4;
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                ctx.moveTo(cxGpa, cyF);
+                ctx.lineTo(cxGpa, cyAxisX);
+                ctx.stroke();
+            }
+
+            ctx.setLineDash([]);
+
+            // Tag x đầu vào trên trục Ox
+            const tagW = 42;
+            const tagH = 18;
+            ctx.fillStyle = state.isDark ? '#3b82f6' : '#0f172a';
+            ctx.beginPath();
+            ctx.roundRect(cx - tagW / 2, cyAxisX + 5, tagW, tagH, 4);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 10px monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(x.toFixed(2), cx, cyAxisX + 5 + tagH / 2);
+
+            // Tag x_GPA trên trục Ox
+            const gpaTagW = 42;
+            const gpaTagH = 18;
+            const offsetY = Math.abs(cx - cxGpa) < 44 ? 25 : 5;
+            ctx.fillStyle = '#ea580c';
+            ctx.beginPath();
+            ctx.roundRect(cxGpa - gpaTagW / 2, cyAxisX + offsetY, gpaTagW, gpaTagH, 4);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 10px monospace';
+            ctx.fillText(`${xGpa.toFixed(1)}`, cxGpa, cyAxisX + offsetY + gpaTagH / 2);
+
+            if (yF >= viewYMin && yF <= viewYMax) {
+                if (state.showF) {
+                    drawTrackerDot(cx, cyF, pal.parabola, pal.plotBg);
+                }
+
+                if (state.showG) {
+                    drawTrackerDot(cxGpa, cyF, pal.stepColor, pal.plotBg);
+
+                    const badgeText = `${stepInfo.letter} (${xGpa.toFixed(1)})`;
+                    ctx.font = '700 11px Inter, sans-serif';
+                    const textWidth = ctx.measureText(badgeText).width;
+                    const boxW = textWidth + 12;
+                    const boxH = 20;
+                    const boxX = Math.max(plotBounds.x + 4, cxGpa - boxW / 2);
+                    const boxY = Math.max(plotBounds.y + 4, cyF - 26);
+
+                    ctx.fillStyle = pal.badgeBg;
+                    ctx.strokeStyle = pal.badgeBorder;
+                    ctx.lineWidth = 1.3;
+                    ctx.beginPath();
+                    ctx.roundRect(boxX, boxY, boxW, boxH, 5);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = pal.badgeText;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(badgeText, boxX + boxW / 2, boxY + boxH / 2);
+                }
+            }
+
+            ctx.restore();
+        }
+
+        function drawTrackerDot(cx, cy, color, innerBorderColor) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+            ctx.fillStyle = color + '38';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = innerBorderColor;
+            ctx.stroke();
+        }
+
+        function drawGraph() {
+            const size = canvasContainer.getBoundingClientRect().width;
+            if (size <= 0) return;
+            const pal = getPalette();
+
+            drawAxesAndGrid(size, pal);
+            drawTrueSweetSpotOverlay();
+            drawLuckyBellCurve(pal);
+            drawCompositeFunction(pal);
+            drawStepFunction(pal);
+            drawQuadraticFunction(pal);
+            drawTwoStepTracker(pal);
+        }
+
+        // ==========================================
+        // 6. ĐỒNG BỘ DỮ LIỆU & SỰ KIỆN TƯƠNG TÁC
+        // ==========================================
+
+        function updateUI(newX) {
+            const clamped = Math.max(0, Math.min(10, isNaN(newX) ? 0 : newX));
+            state.currentX = Math.round(clamped * 100) / 100;
+
+            const x = state.currentX;
+            const fx = f(x);
+            const xMinLuck = Math.max(0, x - 0.5);
+            const xMaxLuck = Math.min(10, x + 0.5);
+            const fxMin = f(xMinLuck);
+            const fxMax = f(xMaxLuck);
+
+            const deriv = fPrime(x);
+            const stepInfo = getStepByScore10(fx);
+
+            // Đồng bộ thanh trượt & ô nhập số
+            xSlider.value = x.toFixed(2);
+            if (document.activeElement !== xInput) {
+                xInput.value = x.toFixed(2);
+            }
+
+            // Cập nhật thẻ thông số thời gian thực
+            valXEl.textContent = x.toFixed(2);
+            valXRangeEl.textContent = `x_thực ∈ [${xMinLuck.toFixed(2)}, ${xMaxLuck.toFixed(2)}]`;
+            valFxEl.textContent = fx.toFixed(2);
+            valFxRangeEl.textContent = `Biên độ: [${fxMin.toFixed(2)}, ${fxMax.toFixed(2)}]`;
+            valGpaEl.textContent = stepInfo.gpa.toFixed(1);
+            gradeLetterEl.textContent = stepInfo.letter;
+            valDerivativeEl.textContent = deriv.toFixed(2);
+
+            if (stepInfo.efficiency !== null) {
+                valStepEfficiencyEl.textContent = `Hiệu suất bậc ${stepInfo.letter}: ${stepInfo.efficiency.toFixed(2)}`;
+            } else {
+                valStepEfficiencyEl.textContent = 'Mốc nền khởi đầu (0.0)';
+            }
+
+            // Đánh giá trạng thái an toàn may mắn so với mốc xThreshold của bậc hiện tại
+            const marginAboveThreshold = x - stepInfo.xThreshold;
+            if (stepInfo.letter === 'F') {
+                zoneStatusBadgeEl.textContent = 'Dưới ngưỡng qua môn (D)';
+                zoneStatusBadgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-700';
+            } else if (marginAboveThreshold < 0.15) {
+                zoneStatusBadgeEl.textContent = `⚠️ Sát mép bậc ${stepInfo.letter} (Rủi ro xui)`;
+                zoneStatusBadgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-700';
+            } else if (marginAboveThreshold >= 0.30 && marginAboveThreshold < 0.40) {
+                zoneStatusBadgeEl.textContent = `🎯 Điểm ngọt thực sự ${stepInfo.letter} (90% an toàn)`;
+                zoneStatusBadgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700';
+            } else if (marginAboveThreshold >= 0.40) {
+                zoneStatusBadgeEl.textContent = `🛡️ Chắc chắn bậc ${stepInfo.letter} (≥98% an toàn)`;
+                zoneStatusBadgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-300 dark:border-blue-700';
+            } else {
+                zoneStatusBadgeEl.textContent = `Đệm an toàn mỏng (+${marginAboveThreshold.toFixed(2)})`;
+                zoneStatusBadgeEl.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-700';
+            }
+
+            // Render thanh xác suất Bell Curve & bảng phân tích
+            renderProbabilityBar(x);
+            renderAnalysisTable(stepInfo.index);
+            drawGraph();
+        }
+
+        // Sự kiện bật/tắt chế độ "Điểm Ngọt Thực Sự"
+        function setTargetGrade(grade) {
+            state.targetGrade = grade;
+            document.querySelectorAll('.target-btn').forEach((btn) => {
+                const isSelected = btn.getAttribute('data-target') === grade;
+                btn.className = isSelected
+                    ? 'target-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white border border-emerald-500 shadow-sm transition'
+                    : 'target-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition';
+            });
+            const step = GRADE_STEPS.find((s) => s.letter === grade);
+            if (step && step.sweet90 !== null) {
+                updateUI(step.sweet90);
+            } else {
+                renderAnalysisTable(getStepByScore10(f(state.currentX)).index);
+                drawGraph();
+            }
+        }
+
+        trueSweetSpotBtn.addEventListener('click', () => {
+            state.showTrueSweetSpot = !state.showTrueSweetSpot;
+            if (state.showTrueSweetSpot) {
+                sweetSpotControlBar.classList.remove('hidden');
+                trueSweetSpotBtn.classList.add('ring-2', 'ring-emerald-300');
+                setTargetGrade(state.targetGrade);
+            } else {
+                sweetSpotControlBar.classList.add('hidden');
+                trueSweetSpotBtn.classList.remove('ring-2', 'ring-emerald-300');
+                renderAnalysisTable(getStepByScore10(f(state.currentX)).index);
+                drawGraph();
+            }
+        });
+
+        document.querySelectorAll('.target-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                setTargetGrade(btn.getAttribute('data-target'));
+            });
+        });
+
+        // Sự kiện chuyển chế độ thang đo trục tung (Lưới chuẩn 0.5 vs Toàn dải)
+        scaleFocusBtn.addEventListener('click', () => {
+            state.focusScaleY = true;
+            scaleFocusBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition';
+            scaleFullBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+            drawGraph();
+        });
+
+        scaleFullBtn.addEventListener('click', () => {
+            state.focusScaleY = false;
+            scaleFullBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition';
+            scaleFocusBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+            drawGraph();
+        });
+
+        // Sự kiện thanh trượt & ô nhập số
+        xSlider.addEventListener('input', (e) => {
+            updateUI(parseFloat(e.target.value));
+        });
+
+        xInput.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val)) {
+                updateUI(val);
+            }
+        });
+
+        xInput.addEventListener('blur', () => {
+            xInput.value = state.currentX.toFixed(2);
+        });
+
+        // Sự kiện các nút bấm nhảy nhanh mốc chiến thuật
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const presetVal = parseFloat(btn.getAttribute('data-preset'));
+                const targetSync = btn.getAttribute('data-target-sync');
+                if (targetSync && state.showTrueSweetSpot) {
+                    state.targetGrade = targetSync;
+                    document.querySelectorAll('.target-btn').forEach((tBtn) => {
+                        const isSelected = tBtn.getAttribute('data-target') === targetSync;
+                        tBtn.className = isSelected
+                            ? 'target-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white border border-emerald-500 shadow-sm transition'
+                            : 'target-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition';
+                    });
+                }
+                updateUI(presetVal);
+            });
+        });
+
+        // Sự kiện bật/tắt các lớp đồ thị
+        toggleF.addEventListener('change', (e) => {
+            state.showF = e.target.checked;
+            drawGraph();
+        });
+
+        toggleG.addEventListener('change', (e) => {
+            state.showG = e.target.checked;
+            drawGraph();
+        });
+
+        toggleBell.addEventListener('change', (e) => {
+            state.showBell = e.target.checked;
+            drawGraph();
+        });
+
+        toggleComposite.addEventListener('change', (e) => {
+            state.showComposite = e.target.checked;
+            drawGraph();
+        });
+
+        // Sự kiện tương tác chuột & cảm ứng trên Canvas
+        canvas.addEventListener('mousemove', (e) => {
+            updateUI(toMathX(e.clientX));
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            updateUI(toMathX(e.clientX));
+        });
+
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                e.preventDefault();
+                updateUI(toMathX(e.touches[0].clientX));
+            }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                e.preventDefault();
+                updateUI(toMathX(e.touches[0].clientX));
+            }
+        }, { passive: false });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Khởi chạy ứng dụng với Dark Theme mặc định tại Điểm ngọt thực sự của B (x = 4.23)
+        window.addEventListener('DOMContentLoaded', () => {
+            applyTheme(true);
+            resizeCanvas();
+            updateUI(4.23);
+        });
+    </script>
+</body>
+</html>
